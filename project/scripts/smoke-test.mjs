@@ -41,7 +41,10 @@ check('supabase/migrations/004_no_role_escalation.sql ada', existsSync(join(root
 check('supabase/migrations/005_fix_code_triggers.sql ada', existsSync(join(root, 'supabase/migrations/005_fix_code_triggers.sql')))
 check('supabase/migrations/006_profile_fields.sql ada', existsSync(join(root, 'supabase/migrations/006_profile_fields.sql')))
 check('supabase/migrations/007_security_definer_helpers.sql ada', existsSync(join(root, 'supabase/migrations/007_security_definer_helpers.sql')))
+check('supabase/migrations/008_realtime.sql ada', existsSync(join(root, 'supabase/migrations/008_realtime.sql')))
+check('supabase/migrations/009_delete_policies.sql ada', existsSync(join(root, 'supabase/migrations/009_delete_policies.sql')))
 check('komponen BackButton ada', existsSync(join(root, 'frontend/src/components/BackButton.jsx')))
+check('halaman Admin Kelola Laporan ada', existsSync(join(root, 'frontend/src/pages/admin/ManageReports.jsx')))
 check('halaman Profil ada', existsSync(join(root, 'frontend/src/pages/user/Profile.jsx')))
 check('helper realtime ada', existsSync(join(root, 'frontend/src/lib/realtime.js')))
 
@@ -83,7 +86,7 @@ for (const f of ['frontend/src/lib/statuses.js', 'frontend/src/lib/permissions.j
 
 // 4. Routes utama di App.jsx
 const app = existsSync(join(root, 'frontend/src/App.jsx')) ? readFileSync(join(root, 'frontend/src/App.jsx'), 'utf8') : ''
-for (const r of ['/search', '/lapor-hilang', '/lapor-temu', '/laporan-saya', '/klaim/:id', '/officer', '/officer/claims', '/officer/pickup', '/admin/users']) {
+for (const r of ['/search', '/lapor-hilang', '/lapor-temu', '/laporan-saya', '/klaim/:id', '/officer', '/officer/claims', '/officer/pickup', '/admin/users', '/admin/reports']) {
   check(`route ${r}`, app.includes(`"${r}"`) || app.includes(`'${r}'`) || app.includes(r))
 }
 

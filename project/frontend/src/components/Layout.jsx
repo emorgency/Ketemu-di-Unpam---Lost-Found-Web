@@ -15,6 +15,7 @@ const menus = {
     { to: '/laporan-saya', label: 'Laporan Saya' },
   ],
   LOST_FOUND_OFFICER: [
+    { to: '/', label: 'Beranda' },
     { to: '/officer', label: 'Overview' },
     { to: '/officer/lost', label: 'Laporan Kehilangan' },
     { to: '/officer/found', label: 'Barang Ditemukan' },
@@ -25,8 +26,10 @@ const menus = {
     { to: '/search', label: 'Cari Barang' },
   ],
   ADMIN: [
+    { to: '/', label: 'Beranda' },
     { to: '/officer', label: 'Overview' },
     { to: '/officer/audit', label: 'Riwayat Interaksi' },
+    { to: '/admin/reports', label: 'Kelola Laporan' },
     { to: '/admin/users', label: 'Pengguna' },
     { to: '/admin/categories', label: 'Kategori' },
   ],

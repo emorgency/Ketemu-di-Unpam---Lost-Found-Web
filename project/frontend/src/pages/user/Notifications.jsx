@@ -9,11 +9,15 @@ export default function Notifications() {
   const { profile } = useAuth()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   async function load() {
     setLoading(true)
+    setError('')
     try {
       setItems(await listNotifications(profile.id))
+    } catch (e) {
+      setError(e.message || 'Gagal memuat notifikasi')
     } finally {
       setLoading(false)
     }
@@ -27,6 +31,7 @@ export default function Notifications() {
     setItems((s) => s.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)))
   }
 
+  if (error) return <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</div>
   if (loading) return <p className="text-sm text-gray-500">Memuat notifikasi...</p>
   if (!items.length) return (
     <div className="space-y-2">

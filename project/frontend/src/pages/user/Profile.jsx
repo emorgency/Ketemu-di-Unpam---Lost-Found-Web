@@ -59,7 +59,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="">
+    <div className="mx-auto max-w-xl">
       <BackButton to="/" />
       <h1 className="page-title mt-3">Profil Saya</h1>
       <p className="page-sub">NIM dan role hanya dapat diubah oleh admin.</p>

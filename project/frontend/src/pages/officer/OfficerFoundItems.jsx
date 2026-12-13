@@ -18,10 +18,16 @@ export default function OfficerFoundItems() {
 
   async function load() {
     setLoading(true)
-    const { data, error } = await supabase.from('found_reports').select('*, items(*, categories(name))').order('created_at', { ascending: false }).limit(50)
-    if (error) setError(withDbHint(error.message))
-    else setRows(data || [])
-    setLoading(false)
+    setError('')
+    try {
+      const { data, error } = await supabase.from('found_reports').select('*, items(*, categories(name))').order('created_at', { ascending: false }).limit(50)
+      if (error) setError(withDbHint(error.message))
+      else setRows(data || [])
+    } catch (e) {
+      setError(e.message || 'Gagal memuat barang ditemukan')
+    } finally {
+      setLoading(false)
+    }
   }
   useEffect(() => { load() }, [])
   // Sinkron: laporan penemuan baru langsung masuk.
@@ -68,7 +74,12 @@ export default function OfficerFoundItems() {
                         <button onClick={() => validate(r.id, true)} className="rounded bg-green-600 px-2 py-1 text-xs text-white">Validasi</button>
                         <button onClick={() => { const rs = prompt('Alasan penolakan (min 5 karakter):'); if (rs !== null) { setReason(rs); validateFoundReport(profile.id, r.id, false, rs).then(load).catch((e) => setError(e.message)) } }} className="rounded bg-red-600 px-2 py-1 text-xs text-white">Tolak</button>
                       </>}
-                      <button onClick={() => setRecv(r)} className="rounded bg-blue-600 px-2 py-1 text-xs text-white">Terima fisik</button>
+                      {r.status === 'DIVERIFIKASI' && (
+                        <button onClick={() => setRecv(r)} className="rounded bg-blue-600 px-2 py-1 text-xs text-white">Terima fisik</button>
+                      )}
+                      {r.status === 'DITEMUKAN' && (
+                        <span className="text-xs text-gray-400">Sudah diterima</span>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -34,6 +34,7 @@ import AuditTrail from './pages/officer/AuditTrail'
 
 import ManageUsers from './pages/admin/ManageUsers'
 import ManageCategories from './pages/admin/ManageCategories'
+import ManageReports from './pages/admin/ManageReports'
 
 function RoleRedirect() {
   const { profile, loading } = useAuth()
@@ -83,6 +84,7 @@ export default function App() {
           <Route path="/officer/pickup" element={<Guard roles={['LOST_FOUND_OFFICER']}><Pickup /></Guard>} />
           <Route path="/officer/audit" element={<Guard roles={['LOST_FOUND_OFFICER', 'ADMIN']}><AuditTrail /></Guard>} />
 
+          <Route path="/admin/reports" element={<Guard roles={['ADMIN']}><ManageReports /></Guard>} />
           <Route path="/admin/users" element={<Guard roles={['ADMIN']}><ManageUsers /></Guard>} />
           <Route path="/admin/categories" element={<Guard roles={['ADMIN']}><ManageCategories /></Guard>} />
 

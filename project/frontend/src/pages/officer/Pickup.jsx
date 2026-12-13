@@ -18,11 +18,17 @@ export default function Pickup() {
 
   async function load() {
     setLoading(true)
-    const { data } = await supabase.from('claims').select('*, items(*)').in('status', ['KLAIM_DIVERIFIKASI', 'MENUNGGU_PENGAMBILAN']).order('created_at').limit(50)
-    setRows(data || [])
-    const { data: h } = await supabase.from('pickups').select('*, claims(claim_code)').order('created_at', { ascending: false }).limit(20)
-    setHistory(h || [])
-    setLoading(false)
+    setError('')
+    try {
+      const { data } = await supabase.from('claims').select('*, items(*)').in('status', ['KLAIM_DIVERIFIKASI', 'MENUNGGU_PENGAMBILAN']).order('created_at').limit(50)
+      setRows(data || [])
+      const { data: h } = await supabase.from('pickups').select('*, claims(claim_code)').order('created_at', { ascending: false }).limit(20)
+      setHistory(h || [])
+    } catch (e) {
+      setError(e.message || 'Gagal memuat pengambilan')
+    } finally {
+      setLoading(false)
+    }
   }
   useEffect(() => { load() }, [])
   // Sinkron: antrean pengambilan ter-update saat klaim disetujui.

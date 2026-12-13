@@ -114,7 +114,7 @@ export default function LostReportForm() {
           <input type="file" accept="image/*" onChange={onPhoto} className="text-sm" />
           {errors.photo && <p className="err-text">{errors.photo}</p>}
           {preview && <img src={preview} alt="preview" className="mt-2 h-32 rounded-lg border object-cover" />}</div>
-          <div className="text-xs text-red-500 font-">Kolom bertanda bintang (*) wajib diisi. Setelah submit Anda akan mendapat ID laporan</div>
+          <div className="text-xs text-red-500 font-medium">Kolom bertanda bintang (*) wajib diisi. Setelah submit Anda akan mendapat ID laporan</div>
         <button disabled={loading} className="btn-primary w-full">{loading ? 'Mengirim...' : 'Kirim Laporan'}</button>
       </form>
       <ConfirmDialog open={confirm} title="Kirim laporan kehilangan?" desc="Pastikan data sudah benar. Laporan masuk antrean validasi petugas." onCancel={() => setConfirm(false)} onConfirm={doSubmit} />

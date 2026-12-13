@@ -16,10 +16,12 @@
 
 1. `supabase/schema.sql` — tabel, trigger kode LNF/FND/ITM/CLM, RLS, bucket.
 2. `supabase/seed.sql` — kategori dasar.
-3. Migrasi berurutan: `002_app_logs` → `003_handle_new_user` → `004_no_role_escalation` → `005_fix_code_triggers` → `006_profile_fields` → `007_security_definer_helpers` → `008_realtime`.
+3. Migrasi berurutan: `002_app_logs` → `003_handle_new_user` → `004_no_role_escalation` → `005_fix_code_triggers` → `006_profile_fields` → `007_security_definer_helpers` → `008_realtime` → `009_delete_policies`.
    Wajib semua, idempoten (aman dijalankan ulang). Khusus `005`: memperbaiki
    bug trigger kode bersama yang menyebabkan `record "new" has no field "report_code"`.
    Khusus `007`: memperbaiki error 500 / `stack depth limit exceeded` (rekursi RLS).
+   Khusus `009`: menambahkan DELETE policy agar ADMIN/petugas dapat menghapus
+   laporan yang melanggar.
 
 ## C. Auth (wajib, kalau tidak signup gagal / tidak bisa login)
 

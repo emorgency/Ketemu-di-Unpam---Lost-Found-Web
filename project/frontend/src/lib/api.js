@@ -186,13 +186,17 @@ export async function getItemDetail(id) {
 // ---------- Officer: validasi ----------
 // Idempoten & toleran: klik ganda atau data basi tidak error;
 // laporan + item selalu disinkronkan ke status akhir yang sama.
+// Transisi: DILAPORKAN → DIVERIFIKASI (item → DIVERIFIKASI), lalu
+// pencocokan memajukan ke MENUNGGU_PENCOCOKAN → DITEMUKAN.
 export async function validateLostReport(officerId, reportId, approve, reason) {
   const { data: r, error } = await supabase.from('lost_reports').select('*, items(*)').eq('id', reportId).single()
   if (error || !r) throw err('NOT_FOUND', 'Laporan tidak ditemukan')
   if (!approve && (!reason || reason.trim().length < 5)) throw err('VALIDATION', 'Alasan penolakan wajib (min 5 karakter)')
   if (approve && r.status === 'DITOLAK') throw err('CONFLICT', 'Laporan sudah ditolak, tidak bisa disetujui lagi')
   if (!approve && r.status === 'DITOLAK') return // sudah ditolak: no-op sukses
-  const next = approve ? 'MENUNGGU_PENCOCOKAN' : 'DITOLAK'
+  assertItemTransition(r.status, approve ? 'DIVERIFIKASI' : 'DITOLAK')
+  assertItemTransition(r.items.status, approve ? 'DIVERIFIKASI' : 'DITOLAK')
+  const next = approve ? 'DIVERIFIKASI' : 'DITOLAK'
   if (r.status === next) {
     // Sudah pada status tujuan (mis. klik ganda): pastikan item sinkron.
     if (r.item_id) await supabase.from('items').update({ status: next }).eq('id', r.item_id)
@@ -213,17 +217,35 @@ export async function validateFoundReport(officerId, reportId, approve, reason) 
   const { data: r, error } = await supabase.from('found_reports').select('*, items(*)').eq('id', reportId).single()
   if (error || !r) throw err('NOT_FOUND', 'Laporan tidak ditemukan')
   if (!approve && (!reason || reason.trim().length < 5)) throw err('VALIDATION', 'Alasan penolakan wajib (min 5 karakter)')
-  const next = approve ? 'DITEMUKAN' : 'DITOLAK'
+  if (approve && r.status === 'DITOLAK') throw err('CONFLICT', 'Laporan sudah ditolak, tidak bisa disetujui lagi')
+  if (!approve && r.status === 'DITOLAK') return // sudah ditolak: no-op sukses
+  assertItemTransition(r.status, approve ? 'DIVERIFIKASI' : 'DITOLAK')
+  assertItemTransition(r.items.status, approve ? 'DIVERIFIKASI' : 'DITOLAK')
+  const next = approve ? 'DIVERIFIKASI' : 'DITOLAK'
+  if (r.status === next) {
+    // Sudah pada status tujuan (mis. klik ganda): pastikan item sinkron.
+    if (r.item_id) await supabase.from('items').update({ status: next }).eq('id', r.item_id)
+    return
+  }
   await supabase.from('found_reports').update({ status: next, rejection_reason: approve ? null : reason }).eq('id', reportId)
   if (r.item_id) await supabase.from('items').update({ status: next }).eq('id', r.item_id)
   await writeAudit(officerId, 'FOUND_REPORT', reportId, approve ? 'VALIDATE_REPORT' : 'REJECT_REPORT', { from: r.status }, { to: next })
-  await notify(r.user_id, approve ? 'REPORT_VALIDATED' : 'REPORT_REJECTED', approve ? 'Temuan divalidasi' : 'Laporan ditolak', approve ? `Barang ${r.report_code} sudah tercatat sebagai temuan.` : `Laporan ${r.report_code} ditolak: ${reason}`)
+  await notify(r.user_id, approve ? 'REPORT_VALIDATED' : 'REPORT_REJECTED', approve ? 'Temuan divalidasi' : 'Laporan ditolak', approve ? `Barang ${r.report_code} sudah divalidasi dan siap diterima fisik.` : `Laporan ${r.report_code} ditolak: ${reason}`)
 }
 
 export async function receiveItem(officerId, foundReportId, { condition, storageLocation, note }) {
-  const { data: r, error } = await supabase.from('found_reports').select('*').eq('id', foundReportId).single()
+  const { data: r, error } = await supabase.from('found_reports').select('*, items(*)').eq('id', foundReportId).single()
   if (error || !r) throw err('NOT_FOUND', 'Laporan tidak ditemukan')
   if (!storageLocation || !storageLocation.trim()) throw err('VALIDATION', 'Lokasi penyimpanan wajib diisi')
+  // Idempoten: sudah diterima fisik → kembalikan data lama, jangan error
+  if (r.status === 'DITEMUKAN') {
+    const { data: existing } = await supabase.from('found_reports').select('*').eq('id', foundReportId).maybeSingle()
+    return existing
+  }
+  // DITEMUKAN = barang fisik sudah diterima di meja LF dan siap dicocokkan
+  // Hanya divalidasi (DIVERIFIKASI) yang boleh terima fisik
+  assertItemTransition(r.status, 'DITEMUKAN')
+  assertItemTransition(r.items.status, 'DITEMUKAN')
   await supabase.from('found_reports').update({
     received_at: new Date().toISOString(), received_by: officerId,
     condition: condition || null, storage_location: storageLocation.trim(), note: note || null,
@@ -285,6 +307,8 @@ export async function createClaim(userId, itemId, payload, evidenceFile) {
   const { data: item } = await supabase.from('items').select('*').eq('id', itemId).single()
   if (!item) throw err('NOT_FOUND', 'Barang tidak ditemukan')
   if (['SUDAH_DIAMBIL', 'SELESAI'].includes(item.status)) throw err('CONFLICT', 'Barang sudah diambil dan tidak dapat diklaim ulang')
+  if (!['DITEMUKAN', 'MENUNGGU_VERIFIKASI_PEMILIK', 'KLAIM_DIAJUKAN'].includes(item.status))
+    throw err('CONFLICT', 'Barang belum dapat diklaim (belum divalidasi atau belum diterima di meja LF)')
   const { data: existing } = await supabase.from('claims').select('id').eq('item_id', itemId).eq('claimant_id', userId).in('status', ['KLAIM_DIAJUKAN', 'KLAIM_DIVERIFIKASI', 'MENUNGGU_PENGAMBILAN']).limit(1)
   if (existing && existing.length) throw err('CONFLICT', 'Anda sudah memiliki klaim aktif untuk barang ini')
   const up = evidenceFile ? await uploadEvidence(evidenceFile) : { ref: null, meta: null }
@@ -375,6 +399,45 @@ export async function myReports(userId) {
     supabase.from('claims').select('*, items(*, categories(name))').eq('claimant_id', userId).order('created_at', { ascending: false }),
   ])
   return { lost: lost.data || [], found: found.data || [], claims: claims.data || [] }
+}
+
+// ---------- Public feed (semua role bisa lihat) ----------
+export async function listAllReports({ limit = 20 } = {}) {
+  // Ambil laporan hilang & temuan terbaru dari SEMUA user (bukan milik sendiri saja)
+  // untuk ditampilkan di beranda publik.
+  const [lost, found] = await Promise.all([
+    supabase
+      .from('lost_reports')
+      .select('*, items(*, categories(name))')
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    supabase
+      .from('found_reports')
+      .select('*, items(*, categories(name))')
+      .order('created_at', { ascending: false })
+      .limit(limit),
+  ])
+  return {
+    lost: lost.data || [],
+    found: found.data || [],
+  }
+}
+
+// ---------- Admin/Officer: hapus laporan ----------
+export async function deleteLostReport(actorId, reportId) {
+  const { data: r, error } = await supabase.from('lost_reports').select('*, items(*)').eq('id', reportId).single()
+  if (error || !r) throw err('NOT_FOUND', 'Laporan tidak ditemukan')
+  await supabase.from('lost_reports').delete().eq('id', reportId)
+  if (r.item_id) await supabase.from('items').delete().eq('id', r.item_id)
+  await writeAudit(actorId, 'LOST_REPORT', reportId, 'DELETE_REPORT', null, { code: r.report_code })
+}
+
+export async function deleteFoundReport(actorId, reportId) {
+  const { data: r, error } = await supabase.from('found_reports').select('*, items(*)').eq('id', reportId).single()
+  if (error || !r) throw err('NOT_FOUND', 'Laporan tidak ditemukan')
+  await supabase.from('found_reports').delete().eq('id', reportId)
+  if (r.item_id) await supabase.from('items').delete().eq('id', r.item_id)
+  await writeAudit(actorId, 'FOUND_REPORT', reportId, 'DELETE_REPORT', null, { code: r.report_code })
 }
 
 export async function listNotifications(userId) {

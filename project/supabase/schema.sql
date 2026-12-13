@@ -309,9 +309,11 @@ create policy p_pick_select on public.pickups for select using (public.is_office
 drop policy if exists p_pick_insert on public.pickups;
 create policy p_pick_insert on public.pickups for insert with check (public.is_officer());
 
--- notifications: owner only
+-- notifications: owner read/update; officer/admin can insert for any user
 drop policy if exists p_notif_all on public.notifications;
-create policy p_notif_all on public.notifications for all using (auth.uid() = user_id);
+create policy p_notif_select on public.notifications for select using (auth.uid() = user_id or public.is_officer());
+create policy p_notif_insert on public.notifications for insert with check (auth.uid() = user_id or public.is_officer());
+create policy p_notif_update on public.notifications for update using (auth.uid() = user_id);
 
 -- audit: officer/admin read, authenticated insert (via app)
 drop policy if exists p_audit_select on public.audit_logs;

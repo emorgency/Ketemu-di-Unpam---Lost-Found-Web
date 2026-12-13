@@ -16,7 +16,7 @@ node scripts/smoke-test.mjs
 ## 2. Database migration (Supabase SQL Editor, berurutan)
 1. `supabase/schema.sql` — tabel, trigger kode LNF/FND/ITM/CLM, RLS, bucket `item-photos` (public) + `evidence` (private).
 2. `supabase/seed.sql` — kategori dasar (idempoten via `on conflict do nothing`).
-3. Semua file `supabase/migrations/` berurutan: `002` → `003` → `004` → `005` → `006` → `007` → `008`.
+3. Semua file `supabase/migrations/` berurutan: `002` → `003` → `004` → `005` → `006` → `007` → `008` → `009`.
    Verifikasi dengan query satu tembak di `supabase/README.md` §E2.
 
 Urutan wajib 1 → 2 → 3. Semua skrip idempoten (aman dijalankan ulang).

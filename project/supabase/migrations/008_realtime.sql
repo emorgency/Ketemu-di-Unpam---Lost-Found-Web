@@ -1,7 +1,15 @@
 -- Migration 008: realtime untuk sinkronisasi (iterasi 3)
 -- Menyalakan postgres_changes agar daftar (laporan, klaim, notifikasi, dsb)
 -- ter-refresh otomatis di semua role tanpa reload manual.
--- Idempoten: hanya tambah tabel yang belum masuk publikasi.
+-- Idempoten: membuat publication jika belum ada, baru menambahkan tabel.
+
+do $$ begin
+  if not exists (
+    select 1 from pg_publication where pubname = 'supabase_realtime'
+  ) then
+    create publication supabase_realtime;
+  end if;
+end $$;
 
 do $$ begin
   if not exists (

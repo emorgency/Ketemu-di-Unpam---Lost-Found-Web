@@ -15,7 +15,6 @@ export default function ItemDetail() {
   useEffect(() => {
     getItemDetail(id).then(setItem).catch((e) => setError(e.message))
     listAuditLogs({ entityType: 'ITEM', entityId: id }).then(setLogs).catch(() => {})
-    listAuditLogs({ entityType: 'CLAIM', entityId: id }).then(() => {}).catch(() => {})
   }, [id])
 
   if (error) return <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>

@@ -407,6 +407,19 @@
 
 ---
 
+# Iterasi 5 — visibility semua role + admin delete + klaim pemilik hilang (laporan 13 Des 2026)
+
+- [x] Beranda menampilkan "Laporan Terbaru (Semua Pengguna)" — laporan hilang & temuan dari SEMUA user, bukan hanya milik sendiri, dengan gambar & info lengkap.
+- [x] Admin dapat menghapus laporan di `/admin/reports` (hapus laporan hilang/temuan + barang terkait, dicatat di audit trail).
+- [x] RLS DELETE policy ditambahkan (migrasi `009_delete_policies`) untuk laporan, barang, klaim, notifikasi.
+- [x] API: `listAllReports()` (feed publik), `deleteLostReport()`, `deleteFoundReport()`.
+- [x] Layout admin menu: tambah "Kelola Laporan". Route `/admin/reports` hanya ADMIN.
+- [x] Build, lint 0 error, test 11/11, smoke PASS, deploy-check PASS.
+- [x] Halaman detail laporan hilang (`LostDetail.jsx`) menampilkan "Barang Ditemukan yang Cocok" — daftar barang ditemukan (kategori sama, status DITEMUKAN/MENUNGGU_VERIFIKASI_PEMILIK) dengan tombol "Ajukan Klaim" langsung ke `/klaim/:itemId`.
+- [x] User yang barangnya hilang dapat langsung mengajukan klaim dari halaman detail laporannya sendiri.
+
+---
+
 # Definition of Done
 
 Project MVP selesai apabila seluruh alur berikut berjalan:
